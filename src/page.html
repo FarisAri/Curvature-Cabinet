@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Curvature Cabinet</title>
+<meta name="claude:search" content="Interactive 3D differential geometry lab. Pick a surface such as a torus, Klein bottle or breather, then slide a pin over it to see curvature, geodesics, parallel transport and the Gauss map computed live; space curves show their Frenet frame, curvature and torsion. Edit any formula or type your own. Looks like plaster mathematical models and brass wire on dark red velvet. Also: surface plotter, geodesic explorer, curvature visualizer.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Old+Standard+TT:ital,wght@0,400;0,700;1,400&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+/* A cabinet of plaster models: velvet ground, plaster text, brass for whatever you can move, two pigments for the sign of curvature. One palette in both themes, like a darkened gallery. */
+:root{color-scheme:dark;--velvet:#3a0e1e;--lit:#6d2039;--deep:#21070f;--panel:#1b060d;--line:#5a2437;--plaster:#f6efe4;--dim:#d3bcbb;--brass:#f0c566;--pos:#ff7a52;--neg:#6ea6ff;--serif:"Old Standard TT","Times New Roman",serif;--sans:"Alegreya Sans","Gill Sans",Calibri,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--velvet);color:var(--plaster);font:17px/1.45 var(--sans);overflow:hidden}
+button,input{font:inherit;color:inherit}button{background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--brass);outline-offset:2px}[hidden]{display:none!important}
+.app{height:100%;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) 372px;grid-template-areas:"head panel""stage panel""shelf panel";background:radial-gradient(ellipse 75% 70% at 38% 46%,var(--lit),var(--velvet) 55%,var(--deep))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+
+<style>
+header{grid-area:head;display:flex;align-items:baseline;gap:4px 28px;flex-wrap:wrap;padding:12px 22px 0}
+h1{font:400 21px/1.2 var(--serif);margin:0;white-space:nowrap}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-left:-10px}
+.tabs button{flex:none;min-height:44px;padding:0 10px;color:var(--dim);border-bottom:2px solid transparent}
+.tabs button:hover{color:var(--plaster)}.tabs [aria-selected=true]{color:var(--plaster);font-weight:700;border-color:var(--brass)}
+</style>
+<header>
+  <h1>Curvature Cabinet</h1>
+  <div class="tabs" role="tablist" aria-label="What to explore">
+    <button role="tab" id="tab-curvature" data-mode="curvature">Curvature</button>
+    <button role="tab" id="tab-geodesics" data-mode="geodesics">Geodesics</button>
+    <button role="tab" id="tab-transport" data-mode="transport">Transport</button>
+    <button role="tab" id="tab-gauss" data-mode="gauss">Gauss map</button>
+    <button role="tab" id="tab-curves" data-mode="curves">Curves</button>
+  </div>
+</header>
+
+<style>
+.stage{grid-area:stage;position:relative;min-height:0}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#gl.grab{cursor:grabbing}#gl.pin{cursor:pointer}#gl.pen{cursor:crosshair}
+.plate{position:absolute;left:22px;top:6px;max-width:min(400px,62%);pointer-events:none}
+.plate h2{font:400 clamp(27px,3.4vw,46px)/1.04 var(--serif);margin:0 0 6px;text-wrap:balance}
+.plate p{margin:0;color:var(--dim);text-wrap:pretty}
+.legend{position:absolute;left:22px;bottom:12px;width:220px;pointer-events:none;font-size:15px}
+.legend b{font-weight:500}.legend .bar{position:relative;height:12px;margin:5px 0 3px}
+.legend i{position:absolute;top:-4px;width:3px;height:20px;margin-left:-1.5px;background:var(--plaster);outline:1px solid var(--deep)}
+.legend .tk{display:flex;justify-content:space-between;color:var(--dim)}
+.tools{position:absolute;right:14px;top:6px;display:flex;gap:2px}
+.tools button{min-height:44px;padding:0 10px;color:var(--dim)}.tools button:hover,.tools [aria-pressed=true]{color:var(--brass)}
+#inset{position:absolute;right:16px;bottom:34px;width:min(34%,230px);aspect-ratio:1;pointer-events:none}
+#inset span{position:absolute;left:0;right:0;top:100%;text-align:center;font-size:15px;color:var(--dim)}
+#hint{position:absolute;right:14px;bottom:12px;width:max-content;max-width:min(60%,440px);padding:6px 14px;background:var(--deep);pointer-events:none;text-wrap:balance;margin:0;transition:opacity .5s}
+#labels>span{position:absolute;left:0;top:0;pointer-events:none;font-size:15px;text-shadow:0 0 3px var(--deep),0 0 6px var(--deep),0 0 2px var(--deep)}
+#fail{position:absolute;inset:30% 12% auto;text-align:center;font-size:19px}
+</style>
+<main class="stage" id="stage">
+  <canvas id="gl" tabindex="0" aria-label="3D model. Drag to turn it, scroll or pinch to zoom, drag the brass pin to move it. Arrow keys turn the model."></canvas>
+  <div id="labels" aria-hidden="true"></div>
+  <div class="plate"><h2 id="name">Torus</h2><p id="note"></p></div>
+  <div class="tools"><button id="spin" aria-pressed="false">Spin</button><button id="home">Reset view</button></div>
+  <div class="legend" id="legend"><b id="lg-t">Gaussian curvature</b><div class="bar" id="lg-b"><i id="lg-m"></i></div><div class="tk"><span id="lg-0"></span><span>0</span><span id="lg-1"></span></div></div>
+  <div id="inset" hidden><span>Unit sphere of normals</span></div>
+  <p id="hint">Drag the brass pin across the model. Drag anywhere else to turn it.</p>
+  <p id="fail" hidden>This page needs WebGL to draw its models, and this browser has it switched off. Try another browser or turn on hardware acceleration.</p>
+</main>
+
+<style>
+.shelf{grid-area:shelf;display:flex;gap:2px;overflow-x:auto;padding:4px 14px 10px;scrollbar-width:thin;scrollbar-color:var(--line) transparent;background:linear-gradient(transparent,#0003)}
+.shelf button{flex:none;width:104px;padding:4px 4px 6px;font-size:15px;line-height:1.15;color:var(--dim);border-bottom:2px solid transparent;display:flex;flex-direction:column;align-items:center}
+.shelf canvas{width:92px;height:66px;display:block}
+.shelf button:hover{color:var(--plaster)}.shelf [aria-pressed=true]{color:var(--plaster);border-color:var(--brass)}
+</style>
+<nav class="shelf" id="shelf" aria-label="Models"></nav>
+
+<style>
+.panel{grid-area:panel;background:var(--panel);overflow-y:auto;padding:20px 22px 40px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.panel p{margin:0 0 12px;text-wrap:pretty}.panel h3{font:400 23px/1.15 var(--serif);margin:0 0 8px}
+#s-shape,.try,.panel .part{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
+.eq{overflow-x:auto;overflow-y:hidden;margin:0 0 14px;padding:2px 0;scrollbar-width:thin}.katex{font-size:1.08em}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;margin:0 0 12px}
+.nums div{display:flex;flex-direction:column}.nums dt{color:var(--dim);font-size:15px}.nums dd{margin:0;font:400 27px/1.15 var(--serif);font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.verdict{color:var(--plaster);min-height:2.9em}
+.plot{display:block;width:100%;height:132px;margin:0 0 4px;touch-action:none}.plot.live{cursor:ew-resize}
+.cap{color:var(--dim);font-size:15px;margin:0 0 14px!important}.cap .katex{font-size:1em}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:10px;margin:0 0 4px}
+.sl label{grid-row:1}.sl output{grid-row:1;font-variant-numeric:tabular-nums}.sl input{grid-column:1/-1;width:100%}
+.sl button{grid-row:1;min-height:36px;padding:0 0 0 6px;color:var(--brass)}.sl button:hover{text-decoration:underline}
+input[type=range]{appearance:none;-webkit-appearance:none;height:34px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:#8d5a68}input[type=range]::-moz-range-track{height:2px;background:#8d5a68}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-9px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fff3cf,var(--brass) 45%,#8a6218)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fff3cf,var(--brass) 45%,#8a6218)}
+.seg{display:flex;flex-wrap:wrap;gap:0 4px;align-items:baseline;margin:0 0 6px}.seg>span{flex:0 0 100%;color:var(--dim);font-size:15px}
+.seg button{min-height:40px;padding:0 9px;margin-left:-1px;border-bottom:2px solid transparent;color:var(--dim)}.seg button:first-of-type{margin-left:-9px}
+.seg button:hover{color:var(--plaster)}.seg [aria-pressed=true]{color:var(--plaster);border-color:var(--brass);font-weight:700}
+.tick{display:inline-flex;align-items:center;gap:8px;min-height:40px;margin-right:18px;cursor:pointer}.tick input{appearance:none;width:18px;height:18px;margin:0;border:1.5px solid #a77582;display:grid;place-content:center;cursor:pointer}.tick input:checked{background:var(--brass);border-color:var(--brass)}.tick input:checked::after{content:"";width:9px;height:5px;border:solid var(--panel);border-width:0 0 2.5px 2.5px;transform:translateY(-1.5px) rotate(-45deg)}
+.go{min-height:44px;padding:0 18px;background:var(--brass);color:#2a0a12;font-weight:700;margin:4px 8px 10px 0}.go:hover{background:#ffdc8b}.go.alt{background:none;color:var(--brass);box-shadow:inset 0 0 0 1.5px var(--brass)}.go.alt:hover{background:#f0c5661f}
+.try button{display:block;width:100%;text-align:left;padding:10px 0;min-height:44px;line-height:1.3;border-top:1px solid var(--line)}.try button:first-of-type{border-top:0}.try button:hover{color:var(--brass)}
+.f{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:8px;margin:0 0 8px}.f.r{grid-template-columns:28px minmax(0,1fr) 20px minmax(0,1fr)}.f label{font:italic 19px var(--serif)}.f span{color:var(--dim);text-align:center}
+.f input{height:44px;padding:0 10px;font-size:16px;background:var(--deep);border:1px solid #8d5a68;width:100%}.f input:focus{border-color:var(--brass)}.f input[aria-invalid=true]{border-color:var(--pos)}
+#err{color:var(--pos);min-height:1.45em}details summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--brass)}details summary::before{content:"+";width:18px}details[open] summary::before{content:"−"}
+@media(max-width:899px){
+ .app{grid-template:auto minmax(230px,50%) auto minmax(0,1fr)/minmax(0,1fr);grid-template-areas:"head""stage""shelf""panel"}
+ header{padding:8px 16px 0;gap:0 22px}.plate{left:16px;max-width:74%}.plate p{font-size:15px;max-width:34ch}.legend{left:16px;width:150px}.shelf{padding:0 10px 4px}.shelf button{width:88px;padding:2px 2px 4px;font-size:14px}.shelf canvas{width:72px;height:50px}
+ .panel{padding:16px 16px 40px}.tools{top:auto;bottom:4px;right:8px}#inset{bottom:auto;top:4px;right:12px;width:min(30%,150px)}#hint{bottom:56px;font-size:15px}
+}
+@media(max-width:899px) and (min-width:620px){.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:34px;align-items:start}.cols>[id^=m-]{grid-area:1/1/3/2}#s-shape{grid-area:1/2;margin:0;padding:0;border:0}.try{grid-area:2/2}.cols{grid-template-rows:auto 1fr}}
+@media(max-width:480px){.plate p{display:none}.tabs{margin-left:-6px}.tabs button{padding:0 6px;font-size:16px}#hint{left:16px;right:auto;top:42px;bottom:auto;padding:0;background:none;color:var(--dim);max-width:210px}#inset span{display:none}}
+</style>
+<aside class="panel" id="panel" aria-label="Measurements and controls"><div class="cols">
+  <section id="m-curvature">
+    <h3>How a surface bends</h3>
+    <p>At the pin, the surface curves by a different amount in every direction. The two extremes, <span data-tex="k_1"></span> and <span data-tex="k_2"></span>, always sit at right angles.</p>
+    <dl class="nums"><div><dt>Gaussian, <span data-tex="K=k_1k_2"></span></dt><dd id="r-K"></dd></div><div><dt>Mean, <span data-tex="H=\tfrac12(k_1+k_2)"></span></dt><dd id="r-H"></dd></div><div><dt>Largest, <span data-tex="k_1"></span></dt><dd id="r-k1"></dd></div><div><dt>Smallest, <span data-tex="k_2"></span></dt><dd id="r-k2"></dd></div></dl>
+    <p class="verdict" id="r-type"></p>
+    <canvas class="plot live" id="p-euler" role="img" aria-label="Curvature in each direction at the pin"></canvas>
+    <p class="cap">Euler’s formula, <span data-tex="\kappa(\theta)=k_1\cos^2\theta+k_2\sin^2\theta"></span>. Drag to turn the slice.</p>
+    <div id="c-curvature"></div>
+    <details id="d-forms"><summary>Fundamental forms at the pin</summary><div class="eq" id="t-forms"></div><p class="cap">Here <span data-tex="\mathrm{II}_{ij}=\langle\mathbf r_i,\mathbf N_j\rangle"></span>, so a ball with its normal pointing out has positive curvatures. Many books use the opposite sign for <span data-tex="k_1,k_2,H"></span>. The sign of <span data-tex="K"></span> never changes.</p></details>
+  </section>
+  <section id="m-geodesics" hidden>
+    <h3>The straightest paths</h3>
+    <p>A geodesic never steers left or right. It only turns as much as it must to stay on the surface.</p>
+    <div class="eq" data-tex="\ddot u^{\,k}+\Gamma^k_{ij}\,\dot u^{\,i}\dot u^{\,j}=0" data-block></div>
+    <div id="c-geo0"></div>
+    <button class="go" id="shoot">Shoot</button>
+    <div id="c-geodesics"></div>
+    <dl class="nums" id="n-fan"><div><dt>Wavefront length</dt><dd id="r-C"></dd></div><div><dt>On flat paper, <span data-tex="2\pi r"></span></dt><dd id="r-C0"></dd></div></dl>
+    <canvas class="plot" id="p-geo" role="img" aria-label="Wavefront length against radius, or curvature along the path"></canvas>
+    <p class="cap" id="r-geo"></p>
+    <details id="d-gam"><summary>Christoffel symbols at the pin</summary><div class="eq" id="t-gam"></div></details>
+  </section>
+  <section id="m-transport" hidden>
+    <h3>Carry an arrow around a loop</h3>
+    <p>The arrow slides along without ever turning within the surface, yet it comes home rotated. The angle equals the curvature it went around.</p>
+    <div class="eq" data-tex="\Delta\varphi=\iint_{D}K\,dA" data-block></div>
+    <dl class="nums"><div><dt>Arrow turned by</dt><dd id="r-ang"></dd></div><div><dt>Curvature enclosed</dt><dd id="r-enc"></dd></div></dl>
+    <p class="verdict" id="r-tr"></p>
+    <button class="go" id="carry">Carry the arrow</button><button class="go alt" id="draw">Draw a loop</button>
+    <div id="c-transport"></div>
+    <canvas class="plot" id="p-tr" role="img" aria-label="Turning angle against loop radius"></canvas>
+    <p class="cap" id="cap-tr">Turning angle as the circle grows.</p>
+  </section>
+  <section id="m-gauss" hidden>
+    <h3>The surface as seen by its normals</h3>
+    <p>Move every point to the tip of its unit normal and the surface lands on a sphere. <span data-tex="K"></span> is how much that stretches area. A negative <span data-tex="K"></span> turns the patch inside out.</p>
+    <div class="eq" data-tex="K=\lim_{D\to p}\frac{\operatorname{area}\mathbf N(D)}{\operatorname{area}D}" data-block></div>
+    <dl class="nums"><div><dt>Patch area</dt><dd id="r-A"></dd></div><div><dt>Image area</dt><dd id="r-A2"></dd></div><div><dt>Their ratio</dt><dd id="r-rat"></dd></div><div><dt><span data-tex="K"></span> at the pin</dt><dd id="r-K2"></dd></div></dl>
+    <div id="c-gauss"></div>
+    <canvas class="plot" id="p-ga" role="img" aria-label="Area ratio against patch radius"></canvas>
+    <p class="cap">The ratio closes in on <span data-tex="K"></span> as the patch shrinks.</p>
+    <div class="part"><h3>Total curvature</h3><p id="r-gb"></p></div>
+  </section>
+  <section id="m-curves" hidden>
+    <h3>Curvature and torsion</h3>
+    <p>Curvature <span data-tex="\kappa"></span> says how sharply a curve bends. Torsion <span data-tex="\tau"></span> says how fast it leaves the plane it is bending in.</p>
+    <div class="eq" data-tex="\begin{aligned}\mathbf T'&amp;=\kappa\mathbf N\\ \mathbf N'&amp;=-\kappa\mathbf T+\tau\mathbf B\\ \mathbf B'&amp;=-\tau\mathbf N\end{aligned}" data-block></div>
+    <dl class="nums"><div><dt>Curvature, <span data-tex="\kappa"></span></dt><dd id="r-kap"></dd></div><div><dt>Torsion, <span data-tex="\tau"></span></dt><dd id="r-tau"></dd></div></dl>
+    <canvas class="plot live" id="p-kt" role="img" aria-label="Curvature and torsion along the curve"></canvas>
+    <p class="cap"><span class="pos">Curvature</span> and <span class="neg">torsion</span> along the curve. Drag to move the frame.</p>
+    <button class="go" id="ride" aria-pressed="false">Travel along it</button>
+    <div id="c-curves"></div>
+    <p id="r-total" style="margin-top:10px"></p>
+  </section>
+  <section id="s-shape"><h3>Shape</h3><div class="eq" id="t-def"></div><div id="c-params"></div><div id="c-finish"></div>
+    <details id="d-edit"><summary>Edit the formula</summary><div id="fields"></div><p id="err" role="alert"></p><p class="cap" id="ed-help"></p></details></section>
+  <section class="try"><h3>Try this</h3><div id="tries"></div></section>
+</div></aside>
+</div>
+<!--LIBS-->
+<script>
+/*ENGINE*/
+</script>
+<script>
+/*MODELS*/
+</script>
+<script>
+/*APP*/
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "curvature-cabinet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive 3D differential geometry lab that runs in the browser.",
+  "scripts": {
+    "build": "node tools/build.js",
+    "test": "node test/engine.test.js",
+    "record": "node tools/record.js && sh tools/gifs.sh"
+  },
+  "devDependencies": {
+    "@fontsource/alegreya-sans": "5.3.1",
+    "@fontsource/old-standard-tt": "5.3.1",
+    "katex": "0.16.9",
+    "playwright-core": "1.66.1",
+    "three": "0.128.0"
+  }
+}

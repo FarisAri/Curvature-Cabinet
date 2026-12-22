@@ -1,0 +1,57 @@
+/* The collection. Every model is just formulas, so visitors can edit any of them.
+   P: parameter -> [value, min, max, step]. res: mesh cells. grid: engraved lines. pin: start point as a fraction of the chart. */
+const SURFACES = {
+  torus: { name:'Torus', note:'Curved like a ball on the outside and like a saddle on the inside. Over the whole surface the two cancel exactly.',
+    x:'(a + b cos(v)) cos(u)', y:'(a + b cos(v)) sin(u)', z:'b sin(v)', u0:'0', u1:'2pi', v0:'0', v1:'2pi', P:{ a:[1.6,.9,2.4,.01], b:[.7,.2,.85,.01] }, res:[180,90], grid:[36,18], pin:[.83,.13] },
+  sphere: { name:'Sphere', note:'The same curvature at every point and in every direction.',
+    x:'a cos(u) sin(v)', y:'a sin(u) sin(v)', z:'a cos(v)', u0:'0', u1:'2pi', v0:'0', v1:'pi', P:{ a:[1,.4,2,.01] }, res:[140,80], grid:[24,12], pin:[.86,.36] },
+  ellipsoid: { name:'Ellipsoid', note:'Positive curvature throughout, strongest at the ends of its long axis.',
+    x:'a cos(u) sin(v)', y:'b sin(u) sin(v)', z:'c cos(v)', u0:'0', u1:'2pi', v0:'0', v1:'pi', P:{ a:[1.6,.5,2,.01], b:[1.15,.5,2,.01], c:[.8,.5,2,.01] }, res:[160,90], grid:[24,12], pin:[.9,.33] },
+  quadric: { name:'Dome to saddle', note:'The two sliders are the principal curvatures at the centre. Give them opposite signs and the dome turns into a saddle.',
+    x:'u', y:'v', z:'-(a u^2 + b v^2)/2', u0:'-1.2', u1:'1.2', v0:'-1.2', v1:'1.2', P:{ a:[1,-2,2,.01], b:[-1,-2,2,.01] }, res:[90,90], grid:[16,16], pin:[.5,.5] },
+  bend: { name:'Catenoid and helicoid', note:'Two minimal surfaces that are secretly the same sheet. The slider bends one into the other without stretching it.',
+    x:'cos(a) sinh(v) sin(u) + sin(a) cosh(v) cos(u)', y:'-cos(a) sinh(v) cos(u) + sin(a) cosh(v) sin(u)', z:'u cos(a) + v sin(a)', u0:'-pi', u1:'pi', v0:'-1.35', v1:'1.35', P:{ a:[1.57,0,1.57,.01] }, res:[140,60], grid:[24,12], pin:[.3,.56] },
+  paper: { name:'Rolled paper', note:'It looks curved, yet K is zero everywhere: a flat sheet, bent but never stretched.',
+    x:'sin(a u)/a', y:'v', z:'(1 - cos(a u))/a', u0:'-2', u1:'2', v0:'-1.3', v1:'1.3', P:{ a:[.75,.02,1.5,.01] }, res:[100,40], grid:[16,10], pin:[.4,.45] },
+  enneper: { name:'Enneper surface', note:'A minimal surface that crosses itself. Its mean curvature is zero at every point.',
+    x:'v cos(u) - v^3 cos(3u)/3', y:'-v sin(u) - v^3 sin(3u)/3', z:'v^2 cos(2u)', u0:'0', u1:'2pi', v0:'0', v1:'1.9', P:{}, res:[180,60], grid:[24,10], pin:[.14,.42] },
+  monkey: { name:'Monkey saddle', note:'Room for two legs and a tail. The centre is a flat point surrounded by negative curvature.',
+    x:'v cos(u)', y:'v sin(u)', z:'a v^3 cos(3u)', u0:'0', u1:'2pi', v0:'0', v1:'1.1', P:{ a:[.75,0,1.5,.01] }, res:[180,60], grid:[24,8], pin:[.8,.5] },
+  eggbox: { name:'Egg box', note:'Domes and hollows are positive. The passes between them are saddles.',
+    x:'u', y:'v', z:'a sin(u) sin(v)', u0:'-4.7124', u1:'4.7124', v0:'-4.7124', v1:'4.7124', P:{ a:[.95,.1,1.8,.01] }, res:[130,130], grid:[24,24], pin:[.56,.42] },
+  pseudosphere: { name:'Pseudosphere', note:'The sphere’s opposite: K is −1 at every point. It models a piece of the hyperbolic plane.',
+    x:'cos(u) sin(v)', y:'sin(u) sin(v)', z:'-cos(v) - ln(tan(v/2))', u0:'0', u1:'2pi', v0:'0.09', v1:'1.555', P:{}, res:[140,90], grid:[24,16], pin:[.86,.62] },
+  dini: { name:'Dini’s surface', note:'A pseudosphere twisted into a corkscrew. Its negative curvature is still constant.',
+    x:'cos(u) sin(v)', y:'sin(u) sin(v)', z:'-cos(v) - ln(tan(v/2)) + a u', u0:'0', u1:'6pi', v0:'0.08', v1:'1.95', P:{ a:[.2,.02,.5,.01] }, res:[280,60], grid:[72,12], pin:[.72,.5] },
+  breather: { name:'Breather surface', note:'Built from a wave solution of the sine-Gordon equation, and K is −1 on every petal.',
+    x:'2 sqrt(1-a^2) cosh(a u) (-sqrt(1-a^2) cos(v) cos(sqrt(1-a^2) v) - sin(v) sin(sqrt(1-a^2) v)) / (a ((1-a^2) cosh(a u)^2 + a^2 sin(sqrt(1-a^2) v)^2))',
+    y:'2 sqrt(1-a^2) cosh(a u) (-sqrt(1-a^2) sin(v) cos(sqrt(1-a^2) v) + cos(v) sin(sqrt(1-a^2) v)) / (a ((1-a^2) cosh(a u)^2 + a^2 sin(sqrt(1-a^2) v)^2))',
+    z:'-u + 2 (1-a^2) cosh(a u) sinh(a u) / (a ((1-a^2) cosh(a u)^2 + a^2 sin(sqrt(1-a^2) v)^2))',
+    u0:'-13.2', u1:'13.2', v0:'-37.4', v1:'37.4', P:{ a:[.4,.3,.7,.01] }, res:[110,420], draft:[56,220], grid:[22,120], pin:[.591,.518], zoom:.84, ph:.6 },
+  kuen: { name:'Kuen’s surface', note:'Another surface with K equal to −1 everywhere, folded along sharp cusps.',
+    x:'2 (cos(u) + u sin(u)) sin(v) / (1 + u^2 sin(v)^2)', y:'2 (sin(u) - u cos(u)) sin(v) / (1 + u^2 sin(v)^2)', z:'ln(tan(v/2)) + 2 cos(v) / (1 + u^2 sin(v)^2)', u0:'-4.4', u1:'4.4', v0:'0.05', v1:'pi - 0.05', P:{}, res:[200,120], grid:[30,20], pin:[.453,.498] },
+  mobius: { name:'Möbius strip', note:'One side and one edge. Carry a normal once around and it comes back upside down.',
+    x:'(1.3 + v cos(u/2)) cos(u)', y:'(1.3 + v cos(u/2)) sin(u)', z:'v sin(u/2)', u0:'0', u1:'2pi', v0:'-a', v1:'a', P:{ a:[.55,.2,.9,.01] }, res:[180,30], grid:[36,8], pin:[.8,.6] },
+  klein: { name:'Klein bottle', note:'The figure-eight immersion: a closed surface with no inside. Its total curvature is zero.',
+    x:'(a + cos(u/2) sin(v) - sin(u/2) sin(2v)) cos(u)', y:'(a + cos(u/2) sin(v) - sin(u/2) sin(2v)) sin(u)', z:'sin(u/2) sin(v) + cos(u/2) sin(2v)', u0:'0', u1:'2pi', v0:'0', v1:'2pi', P:{ a:[2.1,1.5,3.5,.01] }, res:[200,110], grid:[40,20], pin:[.86,.3] },
+  boy: { name:'Boy’s surface', note:'The projective plane, immersed in space with threefold symmetry. Its total curvature is 2π.',
+    x:'(sqrt(2) cos(v)^2 cos(2u) + cos(u) sin(2v)) / (2 - sqrt(2) sin(3u) sin(2v))', y:'(sqrt(2) cos(v)^2 sin(2u) - sin(u) sin(2v)) / (2 - sqrt(2) sin(3u) sin(2v))', z:'3 cos(v)^2 / (2 - sqrt(2) sin(3u) sin(2v))', u0:'-pi/2', u1:'pi/2', v0:'-pi/2', v1:'pi/2', P:{}, res:[200,140], grid:[30,20], pin:[.779,.667], ph:1.02, zoom:1.12 },
+  flamm: { name:'Flamm’s paraboloid', note:'The shape of space around a black hole at one instant, both sides of the throat. The slider sets the horizon radius.',
+    x:'(a + v^2/(4a)) cos(u)', y:'(a + v^2/(4a)) sin(u)', z:'v', u0:'0', u1:'2pi', v0:'-2.6', v1:'2.6', P:{ a:[.6,.3,1.2,.01] }, res:[140,80], grid:[24,16], pin:[.86,.72] },
+  shell: { name:'Seashell', note:'A tube that grows by a fixed ratio each turn, so every whorl has the same shape at a different size.',
+    x:'exp(a u) cos(u) (1 + b cos(v))', y:'exp(a u) sin(u) (1 + b cos(v))', z:'exp(a u) (b sin(v) - c)', u0:'-8pi', u1:'0', v0:'0', v1:'2pi', P:{ a:[.11,.05,.2,.005], b:[.62,.3,.9,.01], c:[2.2,0,4,.01] }, res:[340,44], grid:[96,14], pin:[.955,.1] }
+};
+
+const CURVES = {
+  trefoil: { name:'Trefoil knot', note:'The simplest knot. Being knotted forces its total curvature above 4π.', x:'sin(t) + 2 sin(2t)', y:'cos(t) - 2 cos(2t)', z:'-a sin(3t)', t0:'0', t1:'2pi', P:{ a:[1,.1,2,.01] } },
+  helix: { name:'Helix', note:'Constant curvature and constant torsion. No other kind of curve has both.', x:'a cos(t)', y:'a sin(t)', z:'b t', t0:'-3pi', t1:'3pi', P:{ a:[1,.2,2,.01], b:[.2,-.6,.6,.01] } },
+  torusknot: { name:'Torus knot', note:'Winds a times the long way and b times the short way. It is a true knot when a and b share no factor and both exceed 1.', x:'(2 + 0.8 cos(b t)) cos(a t)', y:'(2 + 0.8 cos(b t)) sin(a t)', z:'0.8 sin(b t)', t0:'0', t1:'2pi', P:{ a:[2,1,7,1], b:[5,1,11,1] } },
+  eight: { name:'Figure-eight knot', note:'The only knot with exactly four crossings.', x:'(2 + cos(2t)) cos(3t)', y:'(2 + cos(2t)) sin(3t)', z:'sin(4t)', t0:'0', t1:'2pi', P:{} },
+  viviani: { name:'Viviani’s curve', note:'Where a sphere meets a cylinder of half its radius.', x:'a (1 + cos(t)) - a', y:'a sin(t)', z:'2 a sin(t/2)', t0:'0', t1:'4pi', P:{ a:[1,.4,1.6,.01] } },
+  seam: { name:'Tennis-ball seam', note:'A closed curve on a sphere that splits it into two equal halves.', x:'a cos(t) + b cos(3t)', y:'a sin(t) - b sin(3t)', z:'2 sqrt(a b) sin(2t)', t0:'0', t1:'2pi', P:{ a:[1,.5,1.6,.01], b:[.4,.05,.9,.01] } },
+  loxodrome: { name:'Loxodrome', note:'A ship’s course at a constant compass bearing, spiralling toward the pole.', x:'cos(t)/sqrt(1 + a^2 t^2)', y:'sin(t)/sqrt(1 + a^2 t^2)', z:'-a t/sqrt(1 + a^2 t^2)', t0:'-10pi', t1:'10pi', P:{ a:[.12,.05,.5,.01] } },
+  cubic: { name:'Twisted cubic', note:'The standard first example of a curve that lies in no plane.', x:'t', y:'t^2', z:'a t^3', t0:'-1.2', t1:'1.2', P:{ a:[.8,0,2,.01] } },
+  spiral: { name:'Euler spiral', note:'Its curvature grows in step with its length, which is why roads and railways ease into bends with it.', k:'a s', w:'0', t0:'-6', t1:'6', P:{ a:[1,.2,2,.01] } },
+  waves: { name:'From curvature and torsion', note:'Two functions of arc length are all a space curve needs. Type your own below and the curve grows from them.', k:'a + cos(s)', w:'b sin(s)', t0:'0', t1:'12pi', P:{ a:[1.2,.2,2.5,.01], b:[.8,-2,2,.01] } }
+};
+if (typeof module !== 'undefined') module.exports = { SURFACES, CURVES };
