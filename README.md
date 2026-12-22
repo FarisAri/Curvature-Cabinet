@@ -6,7 +6,7 @@ An interactive 3D differential geometry lab that runs in your browser. Slide a b
 
 It looks like a museum case of 19th-century plaster math models: plaster surfaces, brass wire, dark red velvet. Curvature is painted on as pigment, red where it is positive and blue where it is negative.
 
-**[Watch the full tour (MP4)](media/tour.mp4)**
+**[Download the full 70-second tour (MP4)](media/tour.mp4?raw=true)**
 
 ## Run it
 
@@ -28,7 +28,7 @@ Drag the pin and see how the surface bends there: the tangent plane, the normal,
 
 ![The pin sliding from the outside of a torus to the inside, then a catenoid bending into a helicoid](media/curvature.gif)
 
-In the second half, a catenoid bends into a helicoid. The shape changes completely and $K$ at the pin does not, which is Gauss's *Theorema Egregium*. [Video](media/curvature.mp4)
+In the second half, a catenoid bends into a helicoid. The shape changes completely and $K$ at the pin does not, which is Gauss's *Theorema Egregium*. [Download this clip (MP4)](media/curvature.mp4?raw=true)
 
 ### Geodesics
 
@@ -36,7 +36,7 @@ Shoot a fan of straightest paths, or one long path, and compare the wavefront wi
 
 ![A fan of geodesics on an ellipsoid forming a four-pointed star, then one geodesic winding around a torus](media/geodesics.gif)
 
-The red star is where neighbouring paths first cross, called the conjugate locus. Nothing in the code draws a star. It appears because each path carries a Jacobi field, and the app marks where that field reaches zero. [Video](media/geodesics.mp4)
+The red star is where neighbouring paths first cross, called the conjugate locus. Nothing in the code draws a star. It appears because each path carries a Jacobi field, and the app marks where that field reaches zero. [Download this clip (MP4)](media/geodesics.mp4?raw=true)
 
 ### Parallel transport
 
@@ -44,7 +44,7 @@ Carry an arrow around a loop without ever turning it within the surface. It come
 
 ![An arrow carried around a circle on a sphere returning rotated by 90 degrees, then the reverse on a pseudosphere](media/transport.gif)
 
-[Video](media/transport.mp4)
+[Download this clip (MP4)](media/transport.mp4?raw=true)
 
 ### Gauss map
 
@@ -52,7 +52,7 @@ Send every point to the tip of its unit normal and watch the surface wrap onto a
 
 ![A torus morphing onto the unit sphere of its normals, then an ellipsoid being squashed while its total curvature stays the same](media/gauss.gif)
 
-[Video](media/gauss.mp4)
+[Download this clip (MP4)](media/gauss.mp4?raw=true)
 
 ### Space curves
 
@@ -60,7 +60,7 @@ Ride the Frenet frame along a knot, with its curvature and torsion plotted as yo
 
 ![The Frenet frame riding along a trefoil knot, then a ribbon twisting along a torus knot](media/curves.gif)
 
-[Video](media/curves.mp4)
+[Download this clip (MP4)](media/curves.mp4?raw=true)
 
 ### The collection
 
@@ -70,7 +70,7 @@ Ride the Frenet frame along a knot, with its curvature and torsion plotted as yo
 - **10 curves:** trefoil, helix, torus knot, figure-eight knot, Viviani's curve, tennis-ball seam, loxodrome, twisted cubic, Euler spiral, and one defined only by its curvature and torsion.
 - **Your own:** edit any formula and every mode keeps working on it.
 
-[Video](media/models.mp4)
+[Download this clip (MP4)](media/models.mp4?raw=true)
 
 ## Controls
 

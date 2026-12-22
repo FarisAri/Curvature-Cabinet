@@ -23,5 +23,5 @@ for c in "$@"; do
   if [ $i -gt 0 ]; then o=$(echo "$t - 0.5" | bc -l); f="$f$prev[$i:v]xfade=transition=fade:duration=0.5:offset=$o[x$i];"; prev="[x$i]"; t=$o; fi
   t=$(echo "$t + $(d $c)" | bc -l); i=$((i+1))
 done
-$ff $in -filter_complex "${f%;}" -map "$prev" -c:v libx264 -b:v 400k -maxrate 900k -bufsize 1800k -pix_fmt yuv420p -movflags +faststart tour.mp4 # GitHub plays videos under about 5 MB
+$ff $in -filter_complex "${f%;}" -map "$prev" -c:v libx264 -b:v 400k -maxrate 900k -bufsize 1800k -pix_fmt yuv420p -movflags +faststart tour.mp4
 ls -lh
