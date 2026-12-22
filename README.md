@@ -117,7 +117,7 @@ The engine is just over 400 lines of plain JavaScript in [`src/engine.js`](src/e
 **Curvature.** With $g$ and $h$ the first and second fundamental forms:
 
 ```math
-K=\frac{\det h}{\det g},\qquad H=\tfrac12\operatorname{tr}\left(g^{-1}h\right),\qquad k_{1,2}=H\pm\sqrt{H^2-K}
+K=\frac{\det h}{\det g},\qquad H=\tfrac12\,\mathrm{tr}\left(g^{-1}h\right),\qquad k_{1,2}=H\pm\sqrt{H^2-K}
 ```
 
 The sign convention is $h_{ij}=\langle \mathbf r_i,\mathbf N_j\rangle$, so a sphere with its normal pointing out has positive principal curvatures. Many books use the opposite sign for $k_1$, $k_2$ and $H$. The sign of $K$ is the same either way.
@@ -158,7 +158,7 @@ The tests need only Node, with nothing to install. They compare the engine with 
 
 | Check | Expected |
 | --- | --- |
-| Total curvature of the sphere, torus, Klein bottle and Boy's surface | $4\pi,\;0,\;0,\;2\pi$ |
+| Total curvature of the sphere, torus, Klein bottle and Boy's surface | $4\pi$, $0$, $0$ and $2\pi$ |
 | Pseudosphere, Kuen's surface and the breather | $K=-1$ everywhere sampled |
 | Catenoid bending into a helicoid | $K$ unchanged |
 | Geodesics on a sphere | Great circles, with $J=\sin r$ |
